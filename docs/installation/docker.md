@@ -328,9 +328,38 @@ Back up first. The application code comes from the image, so this is the path
 that behaves like Docker expects: the new container is the new release, and
 rolling back means restoring your backup and the previous image.
 
-An upgrade from an older image to a newer one was not run before this page was
-written. Treat the first one cautiously and take a backup you have actually
-tried restoring.
+Before each Docker release, ChurchCRM upgrades a stack with data on it from the
+previous release's image to the new one. The database migrates, and people,
+photos, the admin password and the configuration are kept. Back up anyway: the
+only way back to an older release is restoring that backup with the older
+image.
+
+### If your `compose.yaml` came from ChurchCRM 7.9.0 or earlier
+
+With those files the setup wizard writes `Include/Config.php` inside the
+container, unless you turned on the optional `Config.php` line. Pulling a new
+image replaces the container, so the file is lost and every page sends you to
+the setup wizard. Your database and photos are untouched, but anyone who can
+reach the site can use the wizard until you finish it.
+
+Update the files before you pull. From the folder with `compose.yaml`:
+
+1. Replace `compose.yaml` with the production file from the release you are
+   upgrading to, then copy over anything you had changed in the old one:
+
+   ```bash
+   TAG=7.9.2   # the release you are upgrading to
+   curl -fsSLo compose.yaml "https://raw.githubusercontent.com/ChurchCRM/CRM/$TAG/docker/production/compose.yaml"
+   ```
+
+2. Add `CHURCHCRM_URL` to `.env`: the address members use, with a trailing
+   slash, for example `CHURCHCRM_URL=https://crm.example.org/`.
+3. Run `docker compose pull && docker compose up -d`.
+
+The new container writes `Include/Config.php` from `.env` as it starts, so the
+site goes through the database upgrade and then to sign-in. If you already see
+the wizard, run it again with the same database details; see
+[Replacing the container](#replacing-the-container).
 
 ### The in-app updater — not recommended in Docker
 
