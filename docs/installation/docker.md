@@ -46,11 +46,41 @@ steps below and import into the new stack.
 
 ## What you need
 
-Docker Engine with Compose v2, and about 1 GB of free disk for the image and
-database. Nothing else — no PHP, Composer or Node on the host.
+Docker Engine with Compose v2, at least 4 GB of free disk and 2 GB of memory.
+Nothing else — no PHP, Composer or Node on the host.
 
 The image runs as `www-data` (uid 33). It does not need `--privileged`, host
 networking, or any added capabilities.
+
+### How much disk and memory
+
+Measured on ChurchCRM 7.9.1 with the demo data loaded (897 people, 315 families,
+about 42,000 gifts):
+
+| What | Size |
+| --- | --- |
+| The ChurchCRM and MariaDB images | about 1.4 GB |
+| The database volume | about 220 MB |
+| Photos | about 25 MB |
+| Container logs (Compose keeps five 10 MB files per container) | up to 100 MB |
+| One backup from `backup.sh` | about 45 MB |
+
+Leave room for two backups: a restore saves the live data before it replaces
+it. An upgrade downloads the new image next to the old one, which takes up to
+another 1.5 GB until you remove the old one with `docker image prune` once the
+new container is running.
+
+The two containers use under 400 MB of memory when idle and about 550 MB at
+their peak, while a backup is restored. Don't give the database container less
+than 512 MB: with a 448 MB limit, MariaDB was stopped during every restore we
+tried. 2 GB of memory leaves room for the operating system and Docker.
+
+To see what the stack is using:
+
+```bash
+docker stats --no-stream
+docker system df
+```
 
 ## Install
 
